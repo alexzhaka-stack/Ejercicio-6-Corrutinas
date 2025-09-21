@@ -5,66 +5,54 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
 
-class MainViewModel:ViewModel() {
+class MainViewModel : ViewModel() {
+
+    var countTime1 by mutableStateOf(0)
+        private set
+
+    var countTime2 by mutableStateOf(0)
+        private set
 
     var resultState by mutableStateOf("")
         private set
 
-    var countTime by mutableStateOf(0)
-        private set
-    private var oneCount by mutableStateOf(false)
+    private var job: Job? = null
 
-    fun fetchData(){
-      val job =    viewModelScope.launch {
-            for (i in 1..5){
-                delay(1000)
-                countTime = i
-            }
-          oneCount = true
+    // --- funciones suspend para cada contador ---
+    private suspend fun runFirstCounter() {
+        for (i in 1..5) {
+            delay(1000)
+            countTime1 = i
         }
-
-        viewModelScope.launch {
-            delay(5000)
-            resultState = "Respuesta desde el servidor Web"
-        }
-
-        if( oneCount){
-            job.cancel()
-        }
-
     }
 
-
-
-
-
-
-    /*
-      Thread trabaja en el mismo contexto de la IU
-
-    fun bloqueoApp(){
-        Thread.sleep(5000)
-        resultState = "Respuesta del Servidor Web"
-
-    }
-  */
-
-    /*
-    fun fetchData(){
-        viewModelScope.launch {
-            delay(5000)
-            resultState = "Respuesta desde el Servidor Web"
+    private suspend fun runSecondCounter() {
+        for (i in 1..5) {
+            delay(1000)
+            countTime2 = i
         }
-    }*/
+    }
 
+    // --- función que lanza ambos contadores en secuencia ---
+    fun startCounters() {
+        job = viewModelScope.launch {
+            resultState = "Ejecutando primer contador..."
+            countTime1 = 0
+            countTime2 = 0
 
+            runFirstCounter()   // al terminar, pasa al segundo
+            resultState = "Ejecutando segundo contador..."
+            runSecondCounter()
 
+            resultState = "Proceso finalizado ✅"
+        }
+    }
 
-
-
-
-
+    // --- función para cancelar ambos procesos ---
+    fun cancelCounters() {
+        job?.cancel()
+        resultState = "Contadores cancelados ⛔"
+    }
 }
